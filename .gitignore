@@ -1,0 +1,39 @@
+# Node.js & NPM
+node_modules/
+npm-debug.log*
+.yarn-debug.log*
+.yarn-error.log*
+package-lock.json
+yarn.lock
+.pnpm-debug.log*
+
+# Optional npm cache directory
+.npm
+
+# Optional IDE/editor files
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Build output
+/dist/
+/build/
+
+# Environment files
+.env
+.env.*
+
+# Logs
+logs
+*.log
+logfile
+
+# Misc
+*.swp
+*.swo
+*.tmp
