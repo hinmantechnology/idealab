@@ -7,7 +7,7 @@ import Toast from './components/Toast';
 import SummaryModal from './components/SummaryModal';
 import SpecModal from './components/SpecModal';
 import { io } from 'socket.io-client';
-import { Sparkles, Copy, Plus, Users, Settings as SettingsIcon, LogOut, Trash2, FileText, ClipboardList } from 'lucide-react';
+import { Sparkles, Copy, Plus, Users, Settings as SettingsIcon, LogOut, Trash2, FileText, ClipboardList, MessageSquare as ChatIcon } from 'lucide-react';
 
 function App() {
   const [user, setUser] = useState(null);
@@ -28,6 +28,18 @@ function App() {
   const [isSpecOpen, setIsSpecOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [geminiKeyConfigured, setGeminiKeyConfigured] = useState(false);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (!mobile) setIsChatOpen(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Extract boardId from URL path on load (/board/xyz)
   useEffect(() => {
@@ -236,7 +248,7 @@ function App() {
   if (!boardId) {
     return (
       <div className="mesh-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="glass-dark animate-scale-in" style={{ width: '480px', padding: '40px' }}>
+        <div className="glass-dark animate-scale-in" style={{ width: 'min(480px, calc(100vw - 32px))', padding: 'clamp(24px, 5vw, 40px)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
             <div style={{ background: 'var(--primary)', padding: '10px', borderRadius: '12px', boxShadow: 'var(--shadow-glow)' }}>
               <Sparkles size={28} color="#fff" />
@@ -312,13 +324,14 @@ function App() {
         position: 'absolute',
         top: '20px',
         left: '20px',
-        right: '420px', /* padding from chat panel */
-        height: '64px',
+        right: isMobile ? '20px' : '420px',
+        height: isMobile ? '56px' : '64px',
         zIndex: 10,
         display: 'flex',
         alignItems: 'center',
-        padding: '0 20px',
-        justifyContent: 'space-between'
+        padding: '0 16px',
+        justifyContent: 'space-between',
+        gap: '8px'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <button onClick={handleExitBoard} className="btn-secondary" style={{ padding: '8px 12px', fontSize: '12px' }}>
@@ -336,45 +349,94 @@ function App() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'rgba(255, 255, 255, 0.04)', padding: '6px 12px', borderRadius: '20px', border: '1px solid var(--border-light)' }}>
-            <span style={{ fontSize: '11px', color: geminiKeyConfigured ? '#10b981' : 'rgba(255,255,255,0.4)', fontWeight: '700', textTransform: 'uppercase', tracking: '0.05em', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Sparkles size={12} fill={geminiKeyConfigured ? '#10b981' : 'none'} />
-              {geminiKeyConfigured ? 'Gemini AI Active' : 'Local Clustering Mode'}
-            </span>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '6px' : '12px', flexShrink: 0 }}>
+          {!isMobile && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'rgba(255, 255, 255, 0.04)', padding: '6px 12px', borderRadius: '20px', border: '1px solid var(--border-light)' }}>
+              <span style={{ fontSize: '11px', color: geminiKeyConfigured ? '#10b981' : 'rgba(255,255,255,0.4)', fontWeight: '700', textTransform: 'uppercase', tracking: '0.05em', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <Sparkles size={12} fill={geminiKeyConfigured ? '#10b981' : 'none'} />
+                {geminiKeyConfigured ? 'Gemini AI Active' : 'Local Clustering Mode'}
+              </span>
+            </div>
+          )}
 
-          <button onClick={() => setIsSummaryOpen(true)} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '13px', border: '1px solid rgba(99, 102, 241, 0.25)', color: 'rgba(255,255,255,0.9)' }} title="Generate Board Summary">
-            <ClipboardList size={15} style={{ color: 'var(--primary)' }} /> Summary
-          </button>
+          {!isMobile && (
+            <button onClick={() => setIsSummaryOpen(true)} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '13px', border: '1px solid rgba(99, 102, 241, 0.25)', color: 'rgba(255,255,255,0.9)' }} title="Generate Board Summary">
+              <ClipboardList size={15} style={{ color: 'var(--primary)' }} /> Summary
+            </button>
+          )}
 
-          <button onClick={() => setIsSpecOpen(true)} className="btn-primary" style={{ padding: '8px 14px', fontSize: '13px', background: 'linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%)', boxShadow: '0 4px 10px rgba(99, 102, 241, 0.2)' }} title="Create Product Specification">
-            <FileText size={15} /> Create Spec
-          </button>
+          {!isMobile && (
+            <button onClick={() => setIsSpecOpen(true)} className="btn-primary" style={{ padding: '8px 14px', fontSize: '13px', background: 'linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%)', boxShadow: '0 4px 10px rgba(99, 102, 241, 0.2)' }} title="Create Product Specification">
+              <FileText size={15} /> Create Spec
+            </button>
+          )}
 
-          <button onClick={handleCopyInvite} className="btn-secondary" style={{ padding: '8px 16px', fontSize: '13px' }}>
-            <Copy size={16} /> Copy Invite
-          </button>
+          {isMobile && (
+            <>
+              <button onClick={() => setIsSummaryOpen(true)} className="btn-secondary" style={{ padding: '8px', borderRadius: '8px' }} title="Summary">
+                <ClipboardList size={16} />
+              </button>
+              <button onClick={() => setIsSpecOpen(true)} className="btn-primary" style={{ padding: '8px', borderRadius: '8px' }} title="Create Spec">
+                <FileText size={16} />
+              </button>
+            </>
+          )}
+
+          {!isMobile && (
+            <button onClick={handleCopyInvite} className="btn-secondary" style={{ padding: '8px 16px', fontSize: '13px' }}>
+              <Copy size={16} /> Copy Invite
+            </button>
+          )}
 
           <button onClick={() => setIsSettingsOpen(true)} className="btn-secondary" style={{ padding: '8px', borderRadius: '8px' }} title="Board Settings">
             <SettingsIcon size={18} />
           </button>
 
-          {user.role === 'admin' && (
+          {user.role === 'admin' && !isMobile && (
             <button onClick={handleClearBoard} className="btn-secondary" style={{ padding: '8px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', color: '#ef4444' }} title="Clear Canvas">
               <Trash2 size={18} />
+            </button>
+          )}
+
+          {isMobile && (
+            <button
+              onClick={() => setIsChatOpen(true)}
+              className="btn-secondary"
+              style={{ padding: '8px', borderRadius: '8px' }}
+              title="Open Chat"
+            >
+              <ChatIcon size={18} />
             </button>
           )}
         </div>
       </header>
 
       {/* Docked Chat interface */}
-      <ChatPanel 
-        messages={messages} 
-        participants={participants} 
-        socket={socket} 
-        currentUser={user} 
-      />
+      {!isMobile && (
+        <ChatPanel
+          messages={messages}
+          participants={participants}
+          socket={socket}
+          currentUser={user}
+          isMobile={false}
+        />
+      )}
+
+      {/* Mobile Chat Drawer */}
+      {isMobile && isChatOpen && (
+        <>
+          <div className="mobile-chat-backdrop" onClick={() => setIsChatOpen(false)} />
+          <ChatPanel
+            messages={messages}
+            participants={participants}
+            socket={socket}
+            currentUser={user}
+            isMobile={true}
+            isOpen={isChatOpen}
+            onClose={() => setIsChatOpen(false)}
+          />
+        </>
+      )}
 
       {/* Configurations Modal */}
       {isSettingsOpen && (

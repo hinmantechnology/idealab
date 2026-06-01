@@ -57,8 +57,8 @@ function Login({ onLogin }) {
   };
 
   return (
-    <div className="mesh-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div className="glass-dark animate-scale-in" style={{ width: '420px', padding: '40px' }}>
+    <div className="mesh-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', padding: '16px 0' }}>
+      <div className="glass-dark animate-scale-in" style={{ width: 'min(420px, calc(100vw - 32px))', padding: 'clamp(24px, 5vw, 40px)' }}>
         
         {/* Logo Banner */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', justifyContent: 'center' }}>

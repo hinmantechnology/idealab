@@ -72,6 +72,86 @@ function Canvas({ notes, connections, clusters, socket, currentUser }) {
     };
   }, [pan, zoom]);
 
+  // Touch event handlers for mobile panning and note dragging
+  const handleTouchStart = (e) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    if (e.target.closest('.sticky-note') || e.target.closest('.canvas-control-bar') || e.target.closest('button')) {
+      return;
+    }
+    setIsPanning(true);
+    setPanStart({ x: touch.clientX - pan.x, y: touch.clientY - pan.y });
+  };
+
+  const handleTouchMove = (e) => {
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    if (isPanning) {
+      setPan({
+        x: touch.clientX - panStart.x,
+        y: touch.clientY - panStart.y,
+      });
+      return;
+    }
+    if (draggedNoteId && canvasRef.current) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const rawX = touch.clientX - rect.left;
+      const rawY = touch.clientY - rect.top;
+      const newCanvasX = (rawX - pan.x) / zoom - dragOffset.x;
+      const newCanvasY = (rawY - pan.y) / zoom - dragOffset.y;
+      socket.emit('move_note', {
+        id: draggedNoteId,
+        x: Math.round(newCanvasX),
+        y: Math.round(newCanvasY),
+      });
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (isPanning) setIsPanning(false);
+    if (draggedNoteId) {
+      setDraggedNoteId(null);
+      socket.emit('finish_move_note');
+    }
+  };
+
+  // Attach touch events — touchmove as passive:false to allow preventDefault
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: true });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
+    return () => {
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [pan, zoom, isPanning, draggedNoteId, dragOffset, panStart]);
+
+  // Touch handler for individual notes
+  const handleNoteTouchStart = (e, note) => {
+    e.stopPropagation();
+    if (isLinkMode) {
+      handleLinkNoteClick(note.id);
+      return;
+    }
+    if (editingNoteId === note.id) return;
+    if (e.touches.length !== 1) return;
+
+    const touch = e.touches[0];
+    const rect = canvasRef.current.getBoundingClientRect();
+    const cursorCanvasX = (touch.clientX - rect.left - pan.x) / zoom;
+    const cursorCanvasY = (touch.clientY - rect.top - pan.y) / zoom;
+
+    setDraggedNoteId(note.id);
+    setDragOffset({
+      x: cursorCanvasX - note.x,
+      y: cursorCanvasY - note.y,
+    });
+  };
+
   // Handle Drag / Pan Mouse Actions
   const handleMouseDown = (e) => {
     // If clicking directly on a note or action button, do not pan
@@ -271,7 +351,8 @@ function Canvas({ notes, connections, clusters, socket, currentUser }) {
         position: 'relative',
         overflow: 'hidden',
         cursor: isPanning ? 'grabbing' : 'default',
-        background: '#0c0d12'
+        background: '#0c0d12',
+        touchAction: 'none'
       }}
     >
       {/* Transformation Container */}
@@ -361,6 +442,7 @@ function Canvas({ notes, connections, clusters, socket, currentUser }) {
               <div
                 key={note.id}
                 onMouseDown={(e) => handleNoteMouseDown(e, note)}
+                onTouchStart={(e) => handleNoteTouchStart(e, note)}
                 onDoubleClick={(e) => handleNoteDoubleClick(e, note)}
                 className={`sticky-note animate-scale-in ${note.tilt === 0 ? 'admin-header' : ''}`}
                 style={{

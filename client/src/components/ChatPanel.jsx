@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Users, MessageSquare, Shield, Smile, Sparkles } from 'lucide-react';
 
-function ChatPanel({ messages, participants, socket, currentUser }) {
+function ChatPanel({ messages, participants, socket, currentUser, isMobile = false, isOpen = true, onClose }) {
   const [activeTab, setActiveTab] = useState('feed');
   const [chatInput, setChatInput] = useState('');
   
@@ -41,8 +41,13 @@ function ChatPanel({ messages, participants, socket, currentUser }) {
 
   return (
     <div
-      className="glass"
-      style={{
+      className={`glass${isMobile ? ' mobile-chat-overlay' : ''}`}
+      style={isMobile ? {
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        border: '1px solid var(--border-light)'
+      } : {
         width: '380px',
         height: 'calc(100vh - 40px)',
         margin: '20px',
@@ -54,9 +59,10 @@ function ChatPanel({ messages, participants, socket, currentUser }) {
         border: '1px solid var(--border-light)'
       }}
     >
+      {isMobile && <div className="mobile-drag-handle" onClick={onClose} />}
       
       {/* Panel Tab headers */}
-      <div style={{ display: 'flex', borderBottom: '1px solid var(--border-light)', padding: '12px' }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--border-light)', padding: '12px', alignItems: 'center' }}>
         <button
           onClick={() => setActiveTab('feed')}
           style={{
@@ -87,6 +93,15 @@ function ChatPanel({ messages, participants, socket, currentUser }) {
         >
           <Users size={14} /> Brainstormers ({participants.length})
         </button>
+        {isMobile && onClose && (
+          <button
+            onClick={onClose}
+            style={{ padding: '8px', background: 'transparent', color: 'rgba(255,255,255,0.4)', border: 'none', cursor: 'pointer', marginLeft: '4px' }}
+            title="Close"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {/* Main Tab Panels */}
